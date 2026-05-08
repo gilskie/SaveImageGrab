@@ -82,7 +82,7 @@
             // startCapture
             // 
             this.startCapture.Font = new System.Drawing.Font("Microsoft Sans Serif", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.startCapture.Location = new System.Drawing.Point(321, 316);
+            this.startCapture.Location = new System.Drawing.Point(578, 307);
             this.startCapture.Name = "startCapture";
             this.startCapture.Size = new System.Drawing.Size(221, 46);
             this.startCapture.TabIndex = 4;
@@ -145,7 +145,7 @@
             this.Controls.Add(this.label2);
             this.Controls.Add(this.label1);
             this.Name = "Form1";
-            this.Text = "Save Image From Grab";
+            this.Text = "Save Images From Grab";
             this.ResumeLayout(false);
             this.PerformLayout();
 

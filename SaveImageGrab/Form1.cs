@@ -23,6 +23,15 @@ namespace SaveImageGrab
         public Form1()
         {
             InitializeComponent();
+
+            if (GlobalVariables.useMobileSimulator)
+            {
+                this.Text = "Save Images From Grab (Mobile Simulator)";
+            }
+            else
+            {
+                this.Text = "Save Images From Grab (Web Simulator)";
+            }
         }
 
         private void startCapture_Click(object sender, EventArgs e)
@@ -99,10 +108,14 @@ namespace SaveImageGrab
                         SplitText = line.Split('\t');
 
                         GlobalVariables.notFoundProduct = SplitText[0];
+                        
+                        //search for specific product name based on div tag!
                         IWebElement element = driver.FindElement(By.XPath("//div[contains(text(), '" + SplitText[0] + "')]"));
 
-                        bool isDisplayed = element.Displayed;
+                        //extract all content from page for counting of product names later!
+                        string pageSource = driver.FindElement(By.TagName("body")).Text;
 
+                        bool isDisplayed = element.Displayed;
 
                         productName.Text = SplitText[0];
                         if (isDisplayed)
@@ -111,19 +124,29 @@ namespace SaveImageGrab
 
                             if (chromeProcess.Length > 0)
                             {
+                                //count how many occurrences of the product as extracted previously!
+                                int count = System.Text.RegularExpressions.Regex.Matches(pageSource, SplitText[0]).Count;
+
                                 IntPtr handle = chromeProcess[0].MainWindowHandle;
                                 SetForegroundWindow(handle);
 
+                                //ctrl+f then search product name!
                                 SendKeys.SendWait("^f");
-                                System.Threading.Thread.Sleep(50);
+                                Thread.Sleep(50);
 
                                 SendKeys.SendWait(SplitText[0]);
-                                SendKeys.SendWait("{ENTER}");
 
-                                int count = System.Text.RegularExpressions.Regex.Matches(SplitText[0], SplitText[0]).Count;
-                                CaptureScreenshot(SplitText[0].Replace(" ", "_"), screenshotDriver, "GrabMobileEmulator_");
+                                while (count > 0) 
+                                {                                                                       
+                                    SendKeys.SendWait("{ENTER}");
+                                    
+                                    CaptureScreenshot(SplitText[0] + " img " + count, screenshotDriver, "GrabMobileEmulator_");
+                                    Thread.Sleep(50);
+
+                                    count--;
+                                }                                
                             }
-                            logMessage.Text = "Product found: " + SplitText[0];
+                            logMessage.Text = "Product found: " + SplitText[0];                            
                         }
                     }
                     catch (NoSuchElementException ex)
@@ -174,6 +197,7 @@ namespace SaveImageGrab
 
                         if (SplitText.Length == 2)
                         {
+                            //will move to next grab store if current link is not equal with the queued store!
                             if (!driver.Url.Contains(SplitText[0]))
                             {
                                 driver.Navigate().GoToUrl(GlobalVariables.GrabWebLink + "/" + SplitText[0]);
@@ -181,7 +205,10 @@ namespace SaveImageGrab
                             }
 
                             GlobalVariables.notFoundProduct = SplitText[1];
+
                             IWebElement element = driver.FindElement(By.XPath("//p[contains(text(), '" + SplitText[1] + "')]"));
+
+                            string pageSource = driver.FindElement(By.TagName("body")).Text;
 
                             bool isDisplayed = element.Displayed;
 
@@ -191,22 +218,30 @@ namespace SaveImageGrab
 
                                 if(chromeProcess.Length > 0)
                                 {
+                                    //count how many occurrences of the product as extracted previously!
+                                    int count = System.Text.RegularExpressions.Regex.Matches(pageSource, SplitText[1]).Count;                                    
+
                                     IntPtr handle = chromeProcess[0].MainWindowHandle;
                                     SetForegroundWindow(handle);
 
+                                    //ctrl+f then search product name!
                                     SendKeys.SendWait("^f");
-                                    System.Threading.Thread.Sleep(50);
+                                    Thread.Sleep(50);
 
                                     SendKeys.SendWait(SplitText[1]);
-                                    SendKeys.SendWait("{ENTER}");
 
-                                    int count = System.Text.RegularExpressions.Regex.Matches(SplitText[1], SplitText[1]).Count;
-                                    CaptureScreenshot(SplitText[1].Replace(" ", "_"), screenshotDriver, "GrabWebEmulator_");
+                                    while (count > 0) 
+                                    {
+                                        SendKeys.SendWait("{ENTER}");
+
+                                        CaptureScreenshot(SplitText[1] + " img " + count, screenshotDriver, "GrabWebEmulator_");
+                                        Thread.Sleep(50);
+
+                                        count--;
+                                    }
                                 }
-
                                 logMessage.Text = "Product found: " + SplitText[1];
-                            }
-                            
+                            }                            
                             Thread.Sleep(GlobalVariables.threadSleepWebProductSearch);
                         }
                     }
@@ -278,7 +313,6 @@ namespace SaveImageGrab
         public static int threadSleepWebProductSearch = int.Parse(ConfigurationManager.AppSettings["threadSleepWebProductSearch"]);
 
         public static bool useMobileSimulator = bool.Parse(ConfigurationManager.AppSettings["useMobileSimulator"]);
-        public static bool deleteProfileOnLoad = bool.Parse(ConfigurationManager.AppSettings["DeleteProfileOnLoad"]);
-      
+        public static bool deleteProfileOnLoad = bool.Parse(ConfigurationManager.AppSettings["DeleteProfileOnLoad"]);      
     }        
     }
