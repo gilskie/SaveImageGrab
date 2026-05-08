@@ -134,7 +134,7 @@ namespace SaveImageGrab
                                 SendKeys.SendWait("^f");
                                 Thread.Sleep(50);
 
-                                SendKeys.SendWait(SplitText[0]);
+                                SendKeys.SendWait(SplitText[0]);                                
 
                                 while (count > 0) 
                                 {                                                                       
@@ -152,6 +152,7 @@ namespace SaveImageGrab
                     catch (NoSuchElementException ex)
                     {
                         productName.Text = GlobalVariables.notFoundProduct;
+                        imageName.Text = "***";
                         logMessage.Text = "Error: " + ex.Message;
 
                         CreateLogReportWithView(GlobalVariables.notFoundProduct, false, false, sb);
@@ -228,7 +229,7 @@ namespace SaveImageGrab
                                     SendKeys.SendWait("^f");
                                     Thread.Sleep(50);
 
-                                    SendKeys.SendWait(SplitText[1]);
+                                    SendKeys.SendWait(SplitText[1]);                                    
 
                                     while (count > 0) 
                                     {
@@ -249,6 +250,7 @@ namespace SaveImageGrab
                     {
                         productName.Text = GlobalVariables.notFoundProduct;
                         logMessage.Text = "Error: " + ex.Message;
+                        imageName.Text = "***";
 
                         CreateLogReportWithView(GlobalVariables.notFoundProduct, false, false, sb);
                     }
