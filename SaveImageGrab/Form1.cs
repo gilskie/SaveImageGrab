@@ -1,5 +1,7 @@
 ﻿using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
+using OpenQA.Selenium.Support.UI;
+using SeleniumExtras.WaitHelpers;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -7,6 +9,7 @@ using System.Configuration;
 using System.Data;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Printing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -159,7 +162,7 @@ namespace SaveImageGrab
                                 if (chromeProcess.Length > 0)
                                 {
                                     //count how many occurrences of the product as extracted previously!
-                                    int count = System.Text.RegularExpressions.Regex.Matches(pageSource, SplitText[0]).Count;
+                                    int countProduct = System.Text.RegularExpressions.Regex.Matches(pageSource, SplitText[0]).Count;
 
                                     IntPtr handle = chromeProcess[0].MainWindowHandle;
                                     SetForegroundWindow(handle);
@@ -170,14 +173,14 @@ namespace SaveImageGrab
 
                                     SendKeys.SendWait(SplitText[0]);
 
-                                    while (count > 0)
+                                    while (countProduct > 0)
                                     {
                                         SendKeys.SendWait("{ENTER}");
 
-                                        CaptureScreenshot(SplitText[0] + " img " + count, screenshotDriver, "GrabMobileEmulator_");
+                                        CaptureScreenshot(SplitText[0] + " img " + countProduct, screenshotDriver, "GrabMobileEmulator_");
                                         Thread.Sleep(50);
 
-                                        count--;
+                                        countProduct--;
                                     }
                                 }
                                 logMessage.Text = "Product found: " + SplitText[0];
@@ -231,7 +234,7 @@ namespace SaveImageGrab
                         storeName.Text = SplitText[0];
                         productName.Text = SplitText[1];
 
-                        if (SplitText.Length == 2)
+                        if (SplitText.Length == 2 || SplitText.Length == 3)
                         {
                             //will move to next grab store if current link is not equal with the queued store!
                             if (!driver.Url.Contains(SplitText[0]))
@@ -255,7 +258,7 @@ namespace SaveImageGrab
                                 if (chromeProcess.Length > 0)
                                 {
                                     //count how many occurrences of the product as extracted previously!
-                                    int count = System.Text.RegularExpressions.Regex.Matches(pageSource, SplitText[1]).Count;
+                                    int countProduct = System.Text.RegularExpressions.Regex.Matches(pageSource, SplitText[1]).Count;
 
                                     IntPtr handle = chromeProcess[0].MainWindowHandle;
                                     SetForegroundWindow(handle);
@@ -266,20 +269,50 @@ namespace SaveImageGrab
 
                                     SendKeys.SendWait(SplitText[1]);
 
-                                    while (count > 0)
+                                    if (SplitText.Length == 3)
+                                    {
+                                        MessageBox.Show("length 3");
+
+                                        string xpathProduct = $"//div[text()='{SplitText[1]}']/ancestor::div[@class='quickAddButton']//";
+
+                                        //*[@id="For You_undefined"]/div/div[1]/div/div[2]/div[3]/div[2]/div[2]/div
+                                        //*[@id="For You_undefined"]/div/div[3]/div/div[2]/div[3]/div[2]/div[2]/div
+
+                                        //string pageContainer = driver.FindElement(By.ClassName("Container___3hdF4")).Text;
+                                        //int countChoice = System.Text.RegularExpressions.Regex.Matches(pageContainer, SplitText[2]).Count;                                        
+
+                                        //SendKeys.SendWait("^f");
+                                        //Thread.Sleep(500);
+
+                                        //SendKeys.SendWait(SplitText[2]);
+
+                                        //while (countChoice > 0)
+                                        //{
+                                        //    SendKeys.SendWait("{ENTER}");
+                                        //    CaptureScreenshot(SplitText[1] + " imgChoice " + countChoice, screenshotDriver, "GrabWebEmulator_");
+                                        //    Thread.Sleep(500);
+
+                                        //    countChoice--;
+                                        //}
+                                        MessageBox.Show("clicking add button.");
+                                                                                
+                                    }
+
+                                    while (countProduct > 0)
                                     {
                                         SendKeys.SendWait("{ENTER}");
 
-                                        CaptureScreenshot(SplitText[1] + " img " + count, screenshotDriver, "GrabWebEmulator_");
+                                        CaptureScreenshot(SplitText[1] + " img " + countProduct, screenshotDriver, "GrabWebEmulator_");
                                         Thread.Sleep(50);
 
-                                        count--;
+                                        countProduct--;
                                     }
+                                    
                                 }
                                 logMessage.Text = "Product found: " + SplitText[1];
                             }
                             Thread.Sleep(GlobalVariables.threadSleepWebProductSearch);
-                        }
+                        }                        
                     }
                     catch (NoSuchElementException ex)
                     {
