@@ -29,7 +29,7 @@ namespace SaveImageGrab
         {
             InitializeComponent();
 
-            if (GlobalVariables.useMobileSimulator)
+            if (GlobalVariables.useGrabMobileSimulator)
             {
                 this.Text = "Save Images From Grab (Mobile Simulator)";
             }
@@ -75,8 +75,8 @@ namespace SaveImageGrab
             options.AddArgument(@"user-data-dir=" + GlobalVariables.tempPath + GlobalVariables.SeleniumProfileName);
 
             string[] SplitText = null;
-            
-            if (GlobalVariables.useMobileSimulator)
+
+            if (GlobalVariables.useGrabMobileSimulator)
             {
                 startCapture.Enabled = false;
                 RunMobileSimulator(options, SplitText);
@@ -86,6 +86,12 @@ namespace SaveImageGrab
             {
                 startCapture.Enabled = false;
                 RunWebSimulator(options, SplitText);
+            }
+
+            if (GlobalVariables.usePandaWebSimulator)
+            {
+                startCapture.Enabled = false;
+                RunPandaWebSimulator(options, SplitText);
             }
         }
 
@@ -131,7 +137,7 @@ namespace SaveImageGrab
 
                                 SendKeys.SendWait(foodName);
                                 Thread.Sleep(50);
-                                CaptureScreenshot(foodName + " img", screenshotDriver, "GrabMobileEmulator_");                                
+                                CaptureScreenshot(foodName + " img", screenshotDriver, "GrabMobile_");                                
                             }
                         }
                     }
@@ -177,7 +183,7 @@ namespace SaveImageGrab
                                     {
                                         SendKeys.SendWait("{ENTER}");
 
-                                        CaptureScreenshot(SplitText[0] + " img " + countProduct, screenshotDriver, "GrabMobileEmulator_");
+                                        CaptureScreenshot(SplitText[0] + " img " + countProduct, screenshotDriver, "GrabMobile_");
                                         Thread.Sleep(50);
 
                                         countProduct--;
@@ -302,8 +308,8 @@ namespace SaveImageGrab
                                     {
                                         SendKeys.SendWait("{ENTER}");
 
-                                        CaptureScreenshot(SplitText[1] + " img " + countProduct, screenshotDriver, "GrabWebEmulator_");
-                                        Thread.Sleep(50);
+                                        CaptureScreenshot(SplitText[1] + " img " + countProduct, screenshotDriver, "GrabWeb_");
+                                        Thread.Sleep(900);
 
                                         countProduct--;
                                     }
@@ -337,7 +343,94 @@ namespace SaveImageGrab
 
                 this.Close();
             }
-        }        
+        }       
+        
+        void RunPandaWebSimulator(ChromeOptions options, string[] SplitText) {
+            using (IWebDriver driver = new ChromeDriver(options))
+            {
+                driver.Navigate().GoToUrl(GlobalVariables.FoodPandaWebLink);
+                driver.Manage().Window.Maximize();
+
+                Thread.Sleep(GlobalVariables.threadSleepMobileSimulator);
+
+                StringBuilder sb = new System.Text.StringBuilder();
+
+                storeName.Text = "Panda Simulation Store";
+
+                Process[] chromeProcess = Process.GetProcessesByName("chrome");
+                ITakesScreenshot screenshotDriver = driver as ITakesScreenshot;
+
+                foreach (string line in File.ReadLines(GlobalVariables.PandaWebLinkFilePath))
+                {
+                    try
+                    {
+                        SplitText = line.Split('\t');
+
+                        GlobalVariables.notFoundProduct = SplitText[0];
+
+                        //search for specific product name based on div tag!
+                        IWebElement element = driver.FindElement(By.XPath("//span[contains(text(), '" + SplitText[0] + "')]"));
+
+                        //extract all content from page for counting of product names later!
+                        string pageSource = driver.FindElement(By.TagName("body")).Text;
+
+                        bool isDisplayed = element.Displayed;
+
+                        productName.Text = SplitText[0];
+                        if (isDisplayed)
+                        {
+                            CreateLogReportWithView(SplitText[0], isDisplayed, false, sb);
+
+                            if (chromeProcess.Length > 0)
+                            {
+                                //count how many occurrences of the product as extracted previously!
+                                int countProduct = System.Text.RegularExpressions.Regex.Matches(pageSource, SplitText[0]).Count;
+
+                                IntPtr handle = chromeProcess[0].MainWindowHandle;
+                                SetForegroundWindow(handle);
+
+                                //ctrl+f then search product name!
+                                SendKeys.SendWait("^f");
+                                Thread.Sleep(50);
+
+                                SendKeys.SendWait(SplitText[0]);
+
+                                while (countProduct > 0)
+                                {
+                                    SendKeys.SendWait("{ENTER}");
+
+                                    CaptureScreenshot(SplitText[0] + " img " + countProduct, screenshotDriver, "PandaWeb_");
+                                    Thread.Sleep(900);
+
+                                    countProduct--;
+                                }
+                            }
+                            logMessage.Text = "Product found: " + SplitText[0];
+                        }
+                    }
+                    catch (NoSuchElementException ex)
+                    {
+                        productName.Text = GlobalVariables.notFoundProduct;
+                        imageName.Text = "***";
+                        logMessage.Text = "Error: " + ex.Message;
+
+                        CreateLogReportWithView(GlobalVariables.notFoundProduct, false, false, sb);
+                    }
+                    catch (Exception ex)
+                    {
+                        logMessage.Text = "Error: " + ex.Message;
+                    }
+                }
+
+                driver.Quit();
+
+                CreateLogReportWithView("", false, true, sb);
+
+                MessageBox.Show("Product Name search completed!");
+
+                this.Close();
+            }            
+        }
 
         void CaptureScreenshot(string fileName, ITakesScreenshot screenshotDriver, string emulatorType)
         {
@@ -381,6 +474,8 @@ namespace SaveImageGrab
         public static string ImageSaveFilePath = ConfigurationManager.AppSettings["ImageSaveFilePath"];
         public static string GrabMobileSimClassName = ConfigurationManager.AppSettings["GrabMobileSimClassName"];        
         public static string GrabWebClassName = ConfigurationManager.AppSettings["GrabWebClassName"];
+        public static string FoodPandaWebLink = ConfigurationManager.AppSettings["FoodPandaWebLink"];
+        public static string PandaWebLinkFilePath = ConfigurationManager.AppSettings["PandaWebLinkFilePath"];
         public static string tempPath = Path.GetTempPath();
         public static string notFoundProduct = "";
 
@@ -388,7 +483,8 @@ namespace SaveImageGrab
         public static int threadSleepWebSimulator = int.Parse(ConfigurationManager.AppSettings["threadSleepWebSimulator"]);
         public static int threadSleepWebProductSearch = int.Parse(ConfigurationManager.AppSettings["threadSleepWebProductSearch"]);
 
-        public static bool useMobileSimulator = bool.Parse(ConfigurationManager.AppSettings["useMobileSimulator"]);
+        public static bool useGrabMobileSimulator = bool.Parse(ConfigurationManager.AppSettings["useGrabMobileSimulator"]);
+        public static bool usePandaWebSimulator = bool.Parse(ConfigurationManager.AppSettings["usePandaWebSimulator"]);
         public static bool deleteProfileOnLoad = bool.Parse(ConfigurationManager.AppSettings["DeleteProfileOnLoad"]);      
     }        
     }
